@@ -13,6 +13,12 @@ public class ResetPasswordRequest {
     @NotBlank(message = "Confirm password is required")
     private String confirmPassword;
 
+    @NotBlank(message = "Reset token is required")
+    private String resetToken;
+
+    public String getResetToken() { return resetToken; }
+    public void setResetToken(String resetToken) { this.resetToken = resetToken; }
+
     public ResetPasswordRequest() {}
 
     public String getEmail() { return email; }

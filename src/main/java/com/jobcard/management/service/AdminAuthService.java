@@ -58,7 +58,7 @@ public class AdminAuthService {
                 .role(Role.ADMIN)
                 .build();
 
-        admin = adminRepository.save(admin);
+        admin = adminRepository.insert(admin);
 
         UserPrincipal principal = UserPrincipal.builder()
                 .id(admin.getId())

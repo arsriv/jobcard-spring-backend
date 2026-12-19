@@ -1,17 +1,23 @@
 services:
   - type: web
     name: jobcard-management
-    env: java
-    buildCommand: mvn clean package -DskipTests
-    startCommand: java -jar target/*.jar
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
     envVars:
-      - key: PORT
-        value: 8080
       - key: MONGO_URI
         sync: false
+      - key: MONGO_DATABASE
+        value: jobcard_db
       - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
         sync: false
-      - key: SMTP_EMAIL
+      - key: BREVO_API_KEY
         sync: false
-      - key: SMTP_PASSWORD
+      - key: BREVO_SENDER_EMAIL
         sync: false
+      - key: PORT
+        value: '10000'

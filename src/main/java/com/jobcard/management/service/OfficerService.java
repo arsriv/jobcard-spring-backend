@@ -56,6 +56,9 @@ public class OfficerService {
             throw new com.jobcard.management.exception.BadRequestException("Email already registered");
         }
 
+        if (officerRepository.findByName(request.getName()).isPresent()) {
+            throw new com.jobcard.management.exception.BadRequestException("Officer name already in use");
+        }
         Officer officer = Officer.builder()
                 .id(request.getId())
                 .name(request.getName())
@@ -65,7 +68,7 @@ public class OfficerService {
                 .password(passwordEncoder.encode(request.getPassword()))
                 .build();
 
-        officer = officerRepository.save(officer);
+        officer = officerRepository.insert(officer);
         return OfficerResponse.fromOfficer(officer);
     }
 
@@ -76,6 +79,9 @@ public class OfficerService {
         String oldName = officer.getName();
 
         if (request.getName() != null) {
+            if (!oldName.equals(request.getName()) && officerRepository.findByName(request.getName()).isPresent()) {
+                throw new com.jobcard.management.exception.BadRequestException("Officer name already in use");
+            }
             officer.setName(request.getName());
         }
         if (request.getGroup() != null) {

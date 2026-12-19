@@ -32,11 +32,12 @@ public class JwtTokenProvider {
 
         return Jwts.builder()
                 .subject(principal.getId())
+                .claim("tokenType", "access")
                 .claim("email", principal.getEmail())
                 .claim("name", principal.getName())
                 .claim("role", principal.getRole().name())
-                .setIssuedAt(now)
-                .setExpiration(expiryDate)
+                .issuedAt(now)
+                .expiration(expiryDate)
                 .signWith(secretKey)
                 .compact();
     }
@@ -47,55 +48,41 @@ public class JwtTokenProvider {
 
         return Jwts.builder()
                 .subject(principal.getId())
+                .claim("tokenType", "refresh")
                 .claim("role", principal.getRole().name())
-                .setIssuedAt(now)
-                .setExpiration(expiryDate)
+                .issuedAt(now)
+                .expiration(expiryDate)
                 .signWith(secretKey)
                 .compact();
     }
 
-    public UserPrincipal getUserPrincipalFromToken(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+    private Claims parse(String token, String type) {
+        Claims claims = Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(token).getPayload();
+        if (!type.equals(claims.get("tokenType", String.class))) throw new JwtException("Incorrect token type");
+        return claims;
+    }
 
-        return UserPrincipal.builder()
-                .id(claims.getSubject())
-                .email(claims.get("email", String.class))
-                .name(claims.get("name", String.class))
-                .role(Role.valueOf(claims.get("role", String.class)))
-                .build();
+    public UserPrincipal getUserPrincipalFromToken(String token) {
+        Claims claims = parse(token, "access");
+        return UserPrincipal.builder().id(claims.getSubject()).email(claims.get("email", String.class))
+                .name(claims.get("name", String.class)).role(Role.valueOf(claims.get("role", String.class))).build();
     }
 
     public boolean validateToken(String token) {
-        try {
-            Jwts.parser()
-                    .verifyWith(secretKey)
-                    .build()
-                    .parseSignedClaims(token);
-            return true;
-        } catch (JwtException | IllegalArgumentException e) {
-            return false;
-        }
+        try { parse(token, "access"); return true; }
+        catch (JwtException | IllegalArgumentException e) { return false; }
+    }
+
+    public boolean validateRefreshToken(String token) {
+        try { parse(token, "refresh"); return true; }
+        catch (JwtException | IllegalArgumentException e) { return false; }
     }
 
     public String getUserIdFromRefreshToken(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-        return claims.getSubject();
+        return parse(token, "refresh").getSubject();
     }
 
     public Role getRoleFromRefreshToken(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-        return Role.valueOf(claims.get("role", String.class));
+        return Role.valueOf(parse(token, "refresh").get("role", String.class));
     }
 }

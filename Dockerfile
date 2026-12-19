@@ -1,17 +1,14 @@
-# Build stage
-FROM maven:3.9.6-eclipse-temurin-17 AS builder
+FROM maven:3.9.9-eclipse-temurin-17 AS build
 WORKDIR /app
-COPY . .
-RUN mvn clean package -DskipTests
+COPY pom.xml .
+RUN mvn -B dependency:go-offline
+COPY src ./src
+RUN mvn -B clean package
 
-# Run stage
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:17-jre-jammy
 WORKDIR /app
-COPY --from=builder /app/target/*.jar app.jar
-
-# Create an empty .env file that can be populated at runtime
-# Pass environment variables via: docker run -e JWT_SECRET=value -e MONGO_URI=value ...
-ENV SPRING_PROFILES_ACTIVE=prod
-
-EXPOSE 8080
-CMD ["java", "-jar", "app.jar"]
+RUN groupadd --system app && useradd --system --gid app app
+COPY --from=build /app/target/jobcard-management-1.0.0.jar /app/app.jar
+USER app
+EXPOSE 10000
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=50.0", "-jar", "/app/app.jar"]

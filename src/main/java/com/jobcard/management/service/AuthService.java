@@ -7,6 +7,8 @@ import com.jobcard.management.enums.Role;
 import com.jobcard.management.exception.UnauthorizedException;
 import com.jobcard.management.model.User;
 import com.jobcard.management.repository.UserRepository;
+import com.jobcard.management.repository.AdminRepository;
+import com.jobcard.management.repository.OfficerRepository;
 import com.jobcard.management.security.JwtTokenProvider;
 import com.jobcard.management.security.UserPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,13 +18,17 @@ import org.springframework.stereotype.Service;
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final AdminRepository adminRepository;
+    private final OfficerRepository officerRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
 
-    public AuthService(UserRepository userRepository,
+    public AuthService(UserRepository userRepository, AdminRepository adminRepository, OfficerRepository officerRepository,
                       PasswordEncoder passwordEncoder,
                       JwtTokenProvider jwtTokenProvider) {
         this.userRepository = userRepository;
+        this.adminRepository = adminRepository;
+        this.officerRepository = officerRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
     }
@@ -59,7 +65,7 @@ public class AuthService {
                 .role(Role.USER)
                 .build();
 
-        user = userRepository.save(user);
+        user = userRepository.insert(user);
 
         UserPrincipal principal = UserPrincipal.builder()
                 .id(user.getId())
@@ -72,11 +78,20 @@ public class AuthService {
     }
 
     public JwtAuthResponse refreshAccessToken(String refreshToken) {
-        if (!jwtTokenProvider.validateToken(refreshToken)) {
+        if (!jwtTokenProvider.validateRefreshToken(refreshToken)) {
             throw new UnauthorizedException("Invalid refresh token");
         }
 
-        UserPrincipal principal = jwtTokenProvider.getUserPrincipalFromToken(refreshToken);
+        String id = jwtTokenProvider.getUserIdFromRefreshToken(refreshToken);
+        Role role = jwtTokenProvider.getRoleFromRefreshToken(refreshToken);
+        UserPrincipal principal = (switch (role) {
+            case USER -> userRepository.findById(id).map(u -> UserPrincipal.builder().id(u.getId())
+                    .email(u.getEmail()).name(u.getName()).role(role).build());
+            case ADMIN -> adminRepository.findById(id).map(u -> UserPrincipal.builder().id(u.getId())
+                    .email(u.getEmail()).name(u.getName()).role(role).build());
+            case OFFICER -> officerRepository.findById(id).map(u -> UserPrincipal.builder().id(u.getId())
+                    .email(u.getEmailId()).name(u.getName()).role(role).build());
+        }).orElseThrow(() -> new UnauthorizedException("Account no longer exists"));
         return generateAuthResponse(principal);
     }
 

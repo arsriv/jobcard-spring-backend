@@ -1,2 +1,8 @@
-application.yml
+/target/
 .env
+.env.*
+!.env.example
+application-local.yml
+application-local.properties
+.idea/
+*.iml

@@ -49,6 +49,10 @@ public class PasswordResetService {
             throw new com.jobcard.management.exception.BadRequestException("Passwords do not match");
         }
 
+        if (!otpService.consumeResetToken(email, role, request.getResetToken())) {
+            throw new UnauthorizedException("Invalid or expired reset token");
+        }
+
         switch (role) {
             case USER -> {
                 User user = userRepository.findByEmail(email)

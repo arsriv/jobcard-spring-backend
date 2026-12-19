@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: jobcard-management
+  data:
+    mongodb:
+      uri: ${MONGO_URI}
+      database: ${MONGO_DATABASE:jobcard_db}
+      auto-index-creation: ${MONGO_AUTO_INDEX_CREATION:true}
+server:
+  address: 0.0.0.0
+  port: ${PORT:8080}
+  error:
+    include-message: never
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION:900000}
+    refresh-token-expiration: ${JWT_REFRESH_TOKEN_EXPIRATION:604800000}
+  frontend:
+    url: ${FRONTEND_URL:http://localhost:3000}
+  otp:
+    expiration-seconds: 300
+  email:
+    api-key: ${BREVO_API_KEY:}
+    sender: ${BREVO_SENDER_EMAIL:}
+  admin:
+    signup-key: ${ADMIN_SIGNUP_KEY:}

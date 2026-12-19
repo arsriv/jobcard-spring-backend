@@ -1,5 +1,8 @@
-target
-.git
-.gitignore
-*.md
+target/
+.git/
 .env
+.env.*
+**/application-local.yml
+**/application-local.properties
+.idea/
+*.iml

@@ -49,6 +49,9 @@ public class OfficerAuthService {
             throw new com.jobcard.management.exception.BadRequestException("Email already registered");
         }
 
+        if (officerRepository.findByName(request.getName()).isPresent()) {
+            throw new com.jobcard.management.exception.BadRequestException("Officer name already in use");
+        }
         Officer officer = Officer.builder()
                 .id(request.getId())
                 .name(request.getName())
@@ -59,7 +62,7 @@ public class OfficerAuthService {
                 .role(Role.OFFICER)
                 .build();
 
-        officer = officerRepository.save(officer);
+        officer = officerRepository.insert(officer);
 
         UserPrincipal principal = UserPrincipal.builder()
                 .id(officer.getId())

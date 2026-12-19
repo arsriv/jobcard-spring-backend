@@ -27,6 +27,9 @@ public class UserController {
             @Valid @RequestBody JobSubmitRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {
 
+        request.setEmpId(principal.getId());
+        request.setUserName(principal.getName());
+        request.setEmail(principal.getEmail());
         JobResponse response = jobRequestService.submitJob(request);
         return ResponseEntity.ok(ApiResponse.success("Job submitted successfully", response));
     }

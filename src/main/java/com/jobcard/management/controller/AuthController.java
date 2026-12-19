@@ -7,6 +7,13 @@ import com.jobcard.management.enums.Role;
 import com.jobcard.management.exception.BadRequestException;
 import com.jobcard.management.service.*;
 import jakarta.validation.Valid;
+import java.util.Map;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.jobcard.management.security.UserPrincipal;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.AccessDeniedException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,6 +26,8 @@ public class AuthController {
     private final AdminAuthService adminAuthService;
     private final PasswordResetService passwordResetService;
     private final OtpService otpService;
+    @Value("${app.admin.signup-key}")
+    private String adminSignupKey;
 
     public AuthController(AuthService authService,
                         OfficerAuthService officerAuthService,
@@ -51,7 +60,13 @@ public class AuthController {
     }
 
     @PostMapping("/admin/signup")
-    public ResponseEntity<ApiResponse<JwtAuthResponse>> adminSignup(@Valid @RequestBody AdminSignupRequest request) {
+    public ResponseEntity<ApiResponse<JwtAuthResponse>> adminSignup(@Valid @RequestBody AdminSignupRequest request,
+            @RequestHeader(value = "X-Admin-Signup-Key", required = false) String signupKey,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        boolean isAdmin = principal != null && principal.getRole() == Role.ADMIN;
+        boolean validKey = !adminSignupKey.isBlank() && signupKey != null && MessageDigest.isEqual(
+                adminSignupKey.getBytes(StandardCharsets.UTF_8), signupKey.getBytes(StandardCharsets.UTF_8));
+        if (!isAdmin && !validKey) throw new AccessDeniedException("Admin signup requires authorization");
         JwtAuthResponse response = adminAuthService.registerAdmin(request);
         return ResponseEntity.ok(ApiResponse.success("Admin registration successful", response));
     }
@@ -69,7 +84,7 @@ public class AuthController {
     }
 
     @PostMapping("/refresh-token")
-    public ResponseEntity<ApiResponse<JwtAuthResponse>> refreshToken(@RequestBody RefreshTokenRequest request) {
+    public ResponseEntity<ApiResponse<JwtAuthResponse>> refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
         JwtAuthResponse response = authService.refreshAccessToken(request.getRefreshToken());
         return ResponseEntity.ok(ApiResponse.success("Token refreshed", response));
     }
@@ -83,13 +98,14 @@ public class AuthController {
     }
 
     @PostMapping("/verify-otp")
-    public ResponseEntity<ApiResponse<Void>> verifyOtp(
+    public ResponseEntity<ApiResponse<Map<String, String>>> verifyOtp(
             @Valid @RequestBody OtpVerificationRequest request,
             @RequestParam(defaultValue = "USER") Role role) {
-        if (!otpService.verifyOtp(request.getEmail(), request.getOtp(), role)) {
+        String resetToken = otpService.verifyOtp(request.getEmail(), request.getOtp(), role);
+        if (resetToken == null) {
             throw new BadRequestException("Invalid or expired OTP");
         }
-        return ResponseEntity.ok(ApiResponse.success("OTP verified"));
+        return ResponseEntity.ok(ApiResponse.success("OTP verified", Map.of("resetToken", resetToken)));
     }
 
     @PostMapping("/reset-password")
