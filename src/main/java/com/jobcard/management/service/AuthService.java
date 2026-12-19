@@ -34,7 +34,7 @@ public class AuthService {
     }
 
     public JwtAuthResponse authenticateUser(String email, String password) {
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.resolveEmail(email)
                 .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
 
         if (!passwordEncoder.matches(password, user.getPassword())) {
@@ -52,7 +52,7 @@ public class AuthService {
     }
 
     public JwtAuthResponse registerUser(UserSignupRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
+        if (userRepository.existsByEmailIgnoreCase(request.getEmail())) {
             throw new com.jobcard.management.exception.BadRequestException("Email already registered");
         }
 

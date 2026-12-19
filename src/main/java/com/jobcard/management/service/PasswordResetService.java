@@ -35,13 +35,16 @@ public class PasswordResetService {
     }
 
     public void sendOtp(ForgotPasswordRequest request, Role role) {
-        String email = request.getEmail();
-        validateEmailExists(email, role);
+        String email = accountEmail(request.getEmail(), role);
         otpService.generateAndSendOtp(email, role);
     }
 
+    public String verifyOtp(String email, String otp, Role role) {
+        return otpService.verifyOtp(accountEmail(email, role), otp, role);
+    }
+
     public void resetPassword(ResetPasswordRequest request, Role role) {
-        String email = request.getEmail();
+        String email = accountEmail(request.getEmail(), role);
         String newPassword = request.getNewPassword();
         String confirmPassword = request.getConfirmPassword();
 
@@ -75,15 +78,12 @@ public class PasswordResetService {
         }
     }
 
-    private void validateEmailExists(String email, Role role) {
-        boolean exists = switch (role) {
-            case USER -> userRepository.existsByEmail(email);
-            case OFFICER -> officerRepository.existsByEmailId(email);
-            case ADMIN -> adminRepository.existsByEmail(email);
-        };
-
-        if (!exists) {
-            throw new com.jobcard.management.exception.BadRequestException("Email not found");
-        }
+    private String accountEmail(String email, Role role) {
+        // Send and bind the OTP to the address on file, including its original case.
+        return (switch (role) {
+            case USER -> userRepository.resolveEmail(email).map(User::getEmail);
+            case OFFICER -> officerRepository.findByEmailId(email).map(Officer::getEmailId);
+            case ADMIN -> adminRepository.findByEmail(email).map(Admin::getEmail);
+        }).orElseThrow(() -> new com.jobcard.management.exception.BadRequestException("Email not found"));
     }
 }

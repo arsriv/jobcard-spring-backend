@@ -60,7 +60,8 @@ public class UserService {
         }
         if (request.getEmail() != null) {
             if (!user.getEmail().equals(request.getEmail()) &&
-                    userRepository.findByEmail(request.getEmail()).isPresent()) {
+                    userRepository.findTop2ByEmailIgnoreCase(request.getEmail()).stream()
+                            .anyMatch(other -> !other.getId().equals(user.getId()))) {
                 throw new com.jobcard.management.exception.BadRequestException("Email already in use");
             }
             user.setEmail(request.getEmail());
@@ -72,12 +73,12 @@ public class UserService {
             user.setPassword(passwordEncoder.encode(request.getPassword()));
         }
 
-        user = userRepository.save(user);
+        User savedUser = userRepository.save(user);
 
-        UserResponse response = UserResponse.fromUser(user);
-        response.setTotalJobs(serviceRequestRepository.countByEmpId(user.getId()));
-        response.setActiveJobs(serviceRequestRepository.countByEmpIdAndStatus(user.getId(), JobStatus.PENDING) +
-                serviceRequestRepository.countByEmpIdAndStatus(user.getId(), JobStatus.PROCESSING));
+        UserResponse response = UserResponse.fromUser(savedUser);
+        response.setTotalJobs(serviceRequestRepository.countByEmpId(savedUser.getId()));
+        response.setActiveJobs(serviceRequestRepository.countByEmpIdAndStatus(savedUser.getId(), JobStatus.PENDING) +
+                serviceRequestRepository.countByEmpIdAndStatus(savedUser.getId(), JobStatus.PROCESSING));
         return response;
     }
 

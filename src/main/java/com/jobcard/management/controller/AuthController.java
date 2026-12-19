@@ -25,20 +25,17 @@ public class AuthController {
     private final OfficerAuthService officerAuthService;
     private final AdminAuthService adminAuthService;
     private final PasswordResetService passwordResetService;
-    private final OtpService otpService;
     @Value("${app.admin.signup-key}")
     private String adminSignupKey;
 
     public AuthController(AuthService authService,
                         OfficerAuthService officerAuthService,
                         AdminAuthService adminAuthService,
-                        PasswordResetService passwordResetService,
-                        OtpService otpService) {
+                        PasswordResetService passwordResetService) {
         this.authService = authService;
         this.officerAuthService = officerAuthService;
         this.adminAuthService = adminAuthService;
         this.passwordResetService = passwordResetService;
-        this.otpService = otpService;
     }
 
     @PostMapping("/login")
@@ -101,7 +98,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Map<String, String>>> verifyOtp(
             @Valid @RequestBody OtpVerificationRequest request,
             @RequestParam(defaultValue = "USER") Role role) {
-        String resetToken = otpService.verifyOtp(request.getEmail(), request.getOtp(), role);
+        String resetToken = passwordResetService.verifyOtp(request.getEmail(), request.getOtp(), role);
         if (resetToken == null) {
             throw new BadRequestException("Invalid or expired OTP");
         }
