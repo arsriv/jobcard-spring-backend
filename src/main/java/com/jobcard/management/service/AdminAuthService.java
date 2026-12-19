@@ -27,7 +27,11 @@ public class AdminAuthService {
     }
 
     public JwtAuthResponse authenticateAdmin(String email, String password) {
-        Admin admin = adminRepository.findByEmail(email)
+        Admin admin = adminRepository.findByEmail(email.trim())
+                .or(() -> {
+                    var matches = adminRepository.findTop2ByEmailIgnoreCase(email.trim());
+                    return matches.size() == 1 ? matches.stream().findFirst() : java.util.Optional.empty();
+                })
                 .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
 
         if (!passwordEncoder.matches(password, admin.getPassword())) {
@@ -45,7 +49,7 @@ public class AdminAuthService {
     }
 
     public JwtAuthResponse registerAdmin(AdminSignupRequest request) {
-        if (adminRepository.existsByEmail(request.getEmail())) {
+        if (adminRepository.existsByEmailIgnoreCase(request.getEmail())) {
             throw new com.jobcard.management.exception.BadRequestException("Email already registered");
         }
 

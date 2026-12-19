@@ -8,6 +8,8 @@ import java.util.Optional;
 
 @Repository
 public interface OfficerRepository extends MongoRepository<Officer, String> {
+    java.util.List<Officer> findTop2ByEmailIdIgnoreCase(String email);
+    boolean existsByEmailIdIgnoreCase(String email);
     Optional<Officer> findByEmailId(String emailId);
     Optional<Officer> findByName(String name);
     boolean existsByEmailId(String emailId);

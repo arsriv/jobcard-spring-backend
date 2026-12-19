@@ -27,6 +27,19 @@ public class AuthController {
     private final PasswordResetService passwordResetService;
     @Value("${app.admin.signup-key}")
     private String adminSignupKey;
+    @Value("${OFFICER_SIGNUP_KEY:}")
+    private String officerSignupKey;
+
+    private void authorizeSignup(UserPrincipal principal, String expected, String supplied, String role) {
+        if (principal != null && principal.getRole() == Role.ADMIN) return;
+        if (expected.isBlank()) {
+            throw new AccessDeniedException("Ask an administrator to create your " + role + " account.");
+        }
+        if (supplied == null || !MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+                supplied.getBytes(StandardCharsets.UTF_8))) {
+            throw new AccessDeniedException("A valid " + role + " signup key is required.");
+        }
+    }
 
     public AuthController(AuthService authService,
                         OfficerAuthService officerAuthService,
@@ -60,10 +73,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<JwtAuthResponse>> adminSignup(@Valid @RequestBody AdminSignupRequest request,
             @RequestHeader(value = "X-Admin-Signup-Key", required = false) String signupKey,
             @AuthenticationPrincipal UserPrincipal principal) {
-        boolean isAdmin = principal != null && principal.getRole() == Role.ADMIN;
-        boolean validKey = !adminSignupKey.isBlank() && signupKey != null && MessageDigest.isEqual(
-                adminSignupKey.getBytes(StandardCharsets.UTF_8), signupKey.getBytes(StandardCharsets.UTF_8));
-        if (!isAdmin && !validKey) throw new AccessDeniedException("Admin signup requires authorization");
+        authorizeSignup(principal, adminSignupKey, signupKey, "admin");
         JwtAuthResponse response = adminAuthService.registerAdmin(request);
         return ResponseEntity.ok(ApiResponse.success("Admin registration successful", response));
     }
@@ -75,7 +85,10 @@ public class AuthController {
     }
 
     @PostMapping("/officer/signup")
-    public ResponseEntity<ApiResponse<JwtAuthResponse>> officerSignup(@Valid @RequestBody OfficerCreateRequest request) {
+    public ResponseEntity<ApiResponse<JwtAuthResponse>> officerSignup(@Valid @RequestBody OfficerCreateRequest request,
+            @RequestHeader(value = "X-Officer-Signup-Key", required = false) String signupKey,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        authorizeSignup(principal, officerSignupKey, signupKey, "officer");
         JwtAuthResponse response = officerAuthService.registerOfficer(request);
         return ResponseEntity.ok(ApiResponse.success("Officer registration successful", response));
     }

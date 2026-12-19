@@ -59,7 +59,6 @@ public class SecurityConfig {
                 // ✅ Authorization rules
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/health").permitAll()
-                        .requestMatchers("/api/auth/officer/signup").hasRole("ADMIN")
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/officer/**").hasRole("OFFICER")
