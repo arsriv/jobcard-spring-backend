@@ -27,8 +27,13 @@ public class JobRequestService {
     }
 
     public JobResponse submitJob(JobSubmitRequest request) {
-        ServiceRequest serviceRequest = ServiceRequest.builder()
-                .id(requestIdGenerator.generateRequestId())
+        ServiceRequest serviceRequest = buildJob(request, requestIdGenerator.generateRequestId());
+        return JobResponse.fromServiceRequest(serviceRequestRepository.insert(serviceRequest));
+    }
+
+    static ServiceRequest buildJob(JobSubmitRequest request, String id) {
+        return ServiceRequest.builder()
+                .id(id)
                 .userName(request.getUserName())
                 .empId(request.getEmpId())
                 .division(request.getDivision())
@@ -52,9 +57,6 @@ public class JobRequestService {
                 .submissionDate(LocalDateTime.now())
                 .lastUpdated(LocalDateTime.now())
                 .build();
-
-        serviceRequest = serviceRequestRepository.save(serviceRequest);
-        return JobResponse.fromServiceRequest(serviceRequest);
     }
 
     public List<JobResponse> getUserJobs(String empId) {
@@ -127,34 +129,7 @@ public class JobRequestService {
     }
 
     public JobResponse createJob(JobSubmitRequest request) {
-        ServiceRequest serviceRequest = ServiceRequest.builder()
-                .id(requestIdGenerator.generateRequestId())
-                .userName(request.getUserName())
-                .empId(request.getEmpId())
-                .division(request.getDivision())
-                .email(request.getEmail())
-                .location(request.getLocation())
-                .projectNo(request.getProjectNo())
-                .machineType(request.getMachineType())
-                .modelNo(request.getModelNo())
-                .serialNo(request.getSerialNo())
-                .partNo(request.getPartNo())
-                .pirNo(request.getPirNo())
-                .operatingSystem(request.getOperatingSystem())
-                .services(request.getServices())
-                .otherMachine(request.getOtherMachine())
-                .otherOs(request.getOtherOs())
-                .documentType(request.getDocumentType())
-                .networkType(request.getNetworkType())
-                .additionalServices(request.getAdditionalServices())
-                .status(JobStatus.PENDING)
-                .assignedTo("Not Assigned")
-                .submissionDate(LocalDateTime.now())
-                .lastUpdated(LocalDateTime.now())
-                .build();
-
-        serviceRequest = serviceRequestRepository.save(serviceRequest);
-        return JobResponse.fromServiceRequest(serviceRequest);
+        return submitJob(request);
     }
 
     public JobResponse updateJob(String jobId, JobUpdateRequest request) {

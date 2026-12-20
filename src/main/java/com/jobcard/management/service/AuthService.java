@@ -1,6 +1,7 @@
 package com.jobcard.management.service;
 
-import com.jobcard.management.dto.request.LoginRequest;
+import com.jobcard.management.repository.ServiceRequestRepository;
+import com.jobcard.management.exception.BadRequestException;
 import com.jobcard.management.dto.request.UserSignupRequest;
 import com.jobcard.management.dto.response.JwtAuthResponse;
 import com.jobcard.management.enums.Role;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final ServiceRequestRepository jobs;
     private final AdminRepository adminRepository;
     private final OfficerRepository officerRepository;
     private final PasswordEncoder passwordEncoder;
@@ -25,7 +27,8 @@ public class AuthService {
 
     public AuthService(UserRepository userRepository, AdminRepository adminRepository, OfficerRepository officerRepository,
                       PasswordEncoder passwordEncoder,
-                      JwtTokenProvider jwtTokenProvider) {
+                      JwtTokenProvider jwtTokenProvider, ServiceRequestRepository jobs) {
+        this.jobs = jobs;
         this.userRepository = userRepository;
         this.adminRepository = adminRepository;
         this.officerRepository = officerRepository;
@@ -52,8 +55,12 @@ public class AuthService {
     }
 
     public JwtAuthResponse registerUser(UserSignupRequest request) {
+        // A deleted account's job history still belongs to its original owner.
+        if (jobs.existsByEmpId(request.getEmpId())) {
+            throw new BadRequestException("Employee ID is already in use");
+        }
         if (userRepository.existsByEmailIgnoreCase(request.getEmail())) {
-            throw new com.jobcard.management.exception.BadRequestException("Email already registered");
+            throw new BadRequestException("Email already registered");
         }
 
         User user = User.builder()

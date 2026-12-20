@@ -19,7 +19,7 @@ class StaffSignupTest {
     void requiresMatchingKeyOrAdmin() {
         var admins = mock(AdminAuthService.class);
         var officers = mock(OfficerAuthService.class);
-        var controller = new AuthController(null, officers, admins, null);
+        var controller = new AuthController(null, officers, admins, null, null);
         ReflectionTestUtils.setField(controller, "adminSignupKey", "a");
         ReflectionTestUtils.setField(controller, "officerSignupKey", "o");
         var admin = new AdminSignupRequest();

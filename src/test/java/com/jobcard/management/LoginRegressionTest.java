@@ -13,6 +13,7 @@ import static org.mockito.Mockito.*;
 import com.jobcard.management.exception.UnauthorizedException;
 import com.jobcard.management.model.User;
 import com.jobcard.management.repository.UserRepository;
+import com.jobcard.management.repository.ServiceRequestRepository;
 import com.jobcard.management.security.JwtTokenProvider;
 import com.jobcard.management.service.AuthService;
 import com.mongodb.client.MongoClients;
@@ -37,7 +38,8 @@ class LoginRegressionTest {
                 var users = new MongoRepositoryFactory(mongo).getRepository(UserRepository.class);
                 var encoder = new BCryptPasswordEncoder();
                 var jwt = new JwtTokenProvider("test-only-secret-at-least-32-bytes-long", 60000, 120000);
-                var auth = new AuthService(users, null, null, encoder, jwt);
+                var auth = new AuthService(users, null, null, encoder, jwt,
+                        new MongoRepositoryFactory(mongo).getRepository(ServiceRequestRepository.class));
                 var signup = new UserSignupRequest();
                 signup.setEmpId("42");
                 signup.setName("Test");
@@ -78,6 +80,10 @@ class LoginRegressionTest {
                 assertEquals("43", auth.authenticateUser("test@example.com", "legacy").getUserId());
                 assertThrows(UnauthorizedException.class, () -> auth.authenticateUser("TEST@example.com", "legacy"));
                 assertThrows(UnauthorizedException.class, () -> auth.authenticateUser("Test@example.com", "legacy"));
+                mongo.getCollection("service_requests").insertOne(new org.bson.Document("empId", "orphan"));
+                signup.setEmpId("orphan");
+                signup.setEmail("another@example.com");
+                assertThrows(BadRequestException.class, () -> auth.registerUser(signup));
             } finally {
                 client.getDatabase(database).drop();
             }

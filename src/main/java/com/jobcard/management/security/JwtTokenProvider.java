@@ -27,12 +27,17 @@ public class JwtTokenProvider {
     }
 
     public String generateAccessToken(UserPrincipal principal) {
+        return accessToken(principal, false);
+    }
+
+    public String accessToken(UserPrincipal principal, boolean demo) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + accessTokenExpiration);
 
         return Jwts.builder()
                 .subject(principal.getId())
                 .claim("tokenType", "access")
+                .claim("demo", demo)
                 .claim("email", principal.getEmail())
                 .claim("name", principal.getName())
                 .claim("role", principal.getRole().name())
@@ -64,8 +69,10 @@ public class JwtTokenProvider {
 
     public UserPrincipal getUserPrincipalFromToken(String token) {
         Claims claims = parse(token, "access");
-        return UserPrincipal.builder().id(claims.getSubject()).email(claims.get("email", String.class))
+        UserPrincipal principal = UserPrincipal.builder().id(claims.getSubject()).email(claims.get("email", String.class))
                 .name(claims.get("name", String.class)).role(Role.valueOf(claims.get("role", String.class))).build();
+        principal.setDemo(Boolean.TRUE.equals(claims.get("demo", Boolean.class)));
+        return principal;
     }
 
     public boolean validateToken(String token) {

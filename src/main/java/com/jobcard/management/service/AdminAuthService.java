@@ -27,11 +27,7 @@ public class AdminAuthService {
     }
 
     public JwtAuthResponse authenticateAdmin(String email, String password) {
-        Admin admin = adminRepository.findByEmail(email.trim())
-                .or(() -> {
-                    var matches = adminRepository.findTop2ByEmailIgnoreCase(email.trim());
-                    return matches.size() == 1 ? matches.stream().findFirst() : java.util.Optional.empty();
-                })
+        Admin admin = adminRepository.resolveEmail(email)
                 .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
 
         if (!passwordEncoder.matches(password, admin.getPassword())) {

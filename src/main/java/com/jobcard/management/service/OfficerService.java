@@ -31,11 +31,15 @@ public class OfficerService {
     }
 
     public List<OfficerResponse> getAllOfficers() {
+        var totals = serviceRequestRepository.workloadsByOfficer().stream()
+                .filter(w -> w.owner() != null)
+                .collect(Collectors.toMap(w -> w.owner(), w -> w));
         return officerRepository.findAll().stream()
                 .map(officer -> {
                     OfficerResponse response = OfficerResponse.fromOfficer(officer);
-                    response.setAssignedJobs(serviceRequestRepository.countByAssignedTo(officer.getName()));
-                    response.setCompletedJobs(serviceRequestRepository.countByAssignedToAndStatus(officer.getName(), JobStatus.COMPLETED));
+                    var counts = totals.get(officer.getName());
+                    response.setAssignedJobs(counts == null ? 0 : counts.total());
+                    response.setCompletedJobs(counts == null ? 0 : counts.completed());
                     return response;
                 })
                 .collect(Collectors.toList());
@@ -52,11 +56,12 @@ public class OfficerService {
     }
 
     public OfficerResponse createOfficer(OfficerCreateRequest request) {
-        if (officerRepository.existsByEmailId(request.getEmailId())) {
+        DemoService.requireRegular(request.getEmailId());
+        if (officerRepository.existsByEmailIdIgnoreCase(request.getEmailId())) {
             throw new com.jobcard.management.exception.BadRequestException("Email already registered");
         }
 
-        if (officerRepository.findByName(request.getName()).isPresent()) {
+        if ("Not Assigned".equals(request.getName()) || officerRepository.findByName(request.getName()).isPresent()) {
             throw new com.jobcard.management.exception.BadRequestException("Officer name already in use");
         }
         Officer officer = Officer.builder()
@@ -79,7 +84,7 @@ public class OfficerService {
         String oldName = officer.getName();
 
         if (request.getName() != null) {
-            if (!oldName.equals(request.getName()) && officerRepository.findByName(request.getName()).isPresent()) {
+            if ("Not Assigned".equals(request.getName()) || (!oldName.equals(request.getName()) && officerRepository.findByName(request.getName()).isPresent())) {
                 throw new com.jobcard.management.exception.BadRequestException("Officer name already in use");
             }
             officer.setName(request.getName());
@@ -88,8 +93,9 @@ public class OfficerService {
             officer.setGroup(request.getGroup());
         }
         if (request.getEmailId() != null) {
+            DemoService.requireRegular(request.getEmailId());
             if (!officer.getEmailId().equals(request.getEmailId()) &&
-                    officerRepository.findByEmailId(request.getEmailId()).isPresent()) {
+                    officerRepository.findTop2ByEmailIdIgnoreCase(request.getEmailId()).stream().anyMatch(other -> !other.getId().equals(id))) {
                 throw new com.jobcard.management.exception.BadRequestException("Email already in use");
             }
             officer.setEmailId(request.getEmailId());

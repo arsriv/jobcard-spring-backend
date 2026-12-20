@@ -15,6 +15,8 @@ public class UserPrincipal implements UserDetails {
     private String name;
     private String password;
     private Role role;
+    private boolean demo;
+    public void setDemo(boolean demo) { this.demo = demo; }
 
     public UserPrincipal() {}
 
@@ -40,7 +42,7 @@ public class UserPrincipal implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
+        return List.of(new SimpleGrantedAuthority(demo ? "ROLE_DEMO" : "ROLE_" + role.name()));
     }
 
     @Override

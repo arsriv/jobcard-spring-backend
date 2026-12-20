@@ -29,12 +29,15 @@ public class UserService {
     }
 
     public List<UserResponse> getAllUsers() {
+        var totals = serviceRequestRepository.workloadsByUser().stream()
+                .filter(w -> w.owner() != null)
+                .collect(Collectors.toMap(w -> w.owner(), w -> w));
         return userRepository.findAll().stream()
                 .map(user -> {
                     UserResponse response = UserResponse.fromUser(user);
-                    response.setTotalJobs(serviceRequestRepository.countByEmpId(user.getId()));
-                    response.setActiveJobs(serviceRequestRepository.countByEmpIdAndStatus(user.getId(), JobStatus.PENDING) +
-                            serviceRequestRepository.countByEmpIdAndStatus(user.getId(), JobStatus.PROCESSING));
+                    var counts = totals.get(user.getId());
+                    response.setTotalJobs(counts == null ? 0 : counts.total());
+                    response.setActiveJobs(counts == null ? 0 : counts.active());
                     return response;
                 })
                 .collect(Collectors.toList());
@@ -59,6 +62,7 @@ public class UserService {
             user.setName(request.getName());
         }
         if (request.getEmail() != null) {
+            DemoService.requireRegular(request.getEmail());
             if (!user.getEmail().equals(request.getEmail()) &&
                     userRepository.findTop2ByEmailIgnoreCase(request.getEmail()).stream()
                             .anyMatch(other -> !other.getId().equals(user.getId()))) {

@@ -79,11 +79,12 @@ public class PasswordResetService {
     }
 
     private String accountEmail(String email, Role role) {
+        DemoService.requireRegular(email);
         // Send and bind the OTP to the address on file, including its original case.
         return (switch (role) {
             case USER -> userRepository.resolveEmail(email).map(User::getEmail);
-            case OFFICER -> officerRepository.findByEmailId(email).map(Officer::getEmailId);
-            case ADMIN -> adminRepository.findByEmail(email).map(Admin::getEmail);
+            case OFFICER -> officerRepository.resolveEmail(email).map(Officer::getEmailId);
+            case ADMIN -> adminRepository.resolveEmail(email).map(Admin::getEmail);
         }).orElseThrow(() -> new com.jobcard.management.exception.BadRequestException("Email not found"));
     }
 }

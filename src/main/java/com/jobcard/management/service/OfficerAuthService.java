@@ -27,11 +27,7 @@ public class OfficerAuthService {
     }
 
     public JwtAuthResponse authenticateOfficer(String email, String password) {
-        Officer officer = officerRepository.findByEmailId(email.trim())
-                .or(() -> {
-                    var matches = officerRepository.findTop2ByEmailIdIgnoreCase(email.trim());
-                    return matches.size() == 1 ? matches.stream().findFirst() : java.util.Optional.empty();
-                })
+        Officer officer = officerRepository.resolveEmail(email)
                 .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
 
         if (!passwordEncoder.matches(password, officer.getPassword())) {
@@ -53,7 +49,7 @@ public class OfficerAuthService {
             throw new com.jobcard.management.exception.BadRequestException("Email already registered");
         }
 
-        if (officerRepository.findByName(request.getName()).isPresent()) {
+        if ("Not Assigned".equals(request.getName()) || officerRepository.findByName(request.getName()).isPresent()) {
             throw new com.jobcard.management.exception.BadRequestException("Officer name already in use");
         }
         Officer officer = Officer.builder()

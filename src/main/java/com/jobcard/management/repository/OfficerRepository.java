@@ -13,4 +13,10 @@ public interface OfficerRepository extends MongoRepository<Officer, String> {
     Optional<Officer> findByEmailId(String emailId);
     Optional<Officer> findByName(String name);
     boolean existsByEmailId(String emailId);
+    default Optional<Officer> resolveEmail(String email) {
+        return findByEmailId(email.trim()).or(() -> {
+            var matches = findTop2ByEmailIdIgnoreCase(email.trim());
+            return matches.size() == 1 ? matches.stream().findFirst() : Optional.empty();
+        });
+    }
 }

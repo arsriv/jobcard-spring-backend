@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final DemoService demo;
     private final OfficerAuthService officerAuthService;
     private final AdminAuthService adminAuthService;
     private final PasswordResetService passwordResetService;
@@ -44,7 +45,8 @@ public class AuthController {
     public AuthController(AuthService authService,
                         OfficerAuthService officerAuthService,
                         AdminAuthService adminAuthService,
-                        PasswordResetService passwordResetService) {
+                        PasswordResetService passwordResetService, DemoService demo) {
+        this.demo = demo;
         this.authService = authService;
         this.officerAuthService = officerAuthService;
         this.adminAuthService = adminAuthService;
@@ -52,13 +54,17 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<JwtAuthResponse>> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<ApiResponse<JwtAuthResponse>> login(@Valid @RequestBody LoginRequest request, jakarta.servlet.http.HttpServletRequest http) {
+        if (DemoService.isDemo(request.getEmail())) {
+            return ResponseEntity.ok(ApiResponse.success("Demo started", demo.start(request.getPassword(), http.getRemoteAddr())));
+        }
         JwtAuthResponse response = authService.authenticateUser(request.getEmail(), request.getPassword());
         return ResponseEntity.ok(ApiResponse.success("Login successful", response));
     }
 
     @PostMapping("/signup")
     public ResponseEntity<ApiResponse<JwtAuthResponse>> signup(@Valid @RequestBody UserSignupRequest request) {
+        DemoService.requireRegular(request.getEmail());
         JwtAuthResponse response = authService.registerUser(request);
         return ResponseEntity.ok(ApiResponse.success("Registration successful", response));
     }
@@ -74,6 +80,7 @@ public class AuthController {
             @RequestHeader(value = "X-Admin-Signup-Key", required = false) String signupKey,
             @AuthenticationPrincipal UserPrincipal principal) {
         authorizeSignup(principal, adminSignupKey, signupKey, "admin");
+        DemoService.requireRegular(request.getEmail());
         JwtAuthResponse response = adminAuthService.registerAdmin(request);
         return ResponseEntity.ok(ApiResponse.success("Admin registration successful", response));
     }
@@ -89,6 +96,7 @@ public class AuthController {
             @RequestHeader(value = "X-Officer-Signup-Key", required = false) String signupKey,
             @AuthenticationPrincipal UserPrincipal principal) {
         authorizeSignup(principal, officerSignupKey, signupKey, "officer");
+        DemoService.requireRegular(request.getEmailId());
         JwtAuthResponse response = officerAuthService.registerOfficer(request);
         return ResponseEntity.ok(ApiResponse.success("Officer registration successful", response));
     }

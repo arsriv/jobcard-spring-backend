@@ -12,4 +12,10 @@ public interface AdminRepository extends MongoRepository<Admin, String> {
     boolean existsByEmailIgnoreCase(String email);
     Optional<Admin> findByEmail(String email);
     boolean existsByEmail(String email);
+    default Optional<Admin> resolveEmail(String email) {
+        return findByEmail(email.trim()).or(() -> {
+            var matches = findTop2ByEmailIgnoreCase(email.trim());
+            return matches.size() == 1 ? matches.stream().findFirst() : Optional.empty();
+        });
+    }
 }
